@@ -41,6 +41,8 @@ boot.binfmt.emulatedSystems = [ "x86_64-windows" "i686-windows" ];
    cargo test --target x86_64-pc-windows-gnu --release
    cargo test --target i686-pc-windows-gnu --release
    ```
+   
+   Note: i686 is currently broken until nixpkgs [PR #367564](https://github.com/NixOS/nixpkgs/pull/367564) is merged.
 
 Perfect for testing with specific Wine versions instead of the outdated Wine in `cross`.
 
