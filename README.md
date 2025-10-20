@@ -1,13 +1,57 @@
 # rust-windows-gnu-helper-flake
 
-A tiny Nix flake that adds the single env fix Rust needs for pthreads when targeting `x86_64-pc-windows-gnu`.
+Did you know you can test Windows binaries on Linux using `cargo test --target x86_64-pc-windows-gnu` with your local Wine installation?
 
-## What it provides
+Unfortunately, on ***NixOS***, this fails without proper MinGW toolchain setup - which is nontrivial to setup.
+
+This flake fixes cross-compilation for Windows GNU targets, enabling you to test with your local Wine version - this can be handy when needing to report bugs or testing new Wine builds.
+
+## Problem
+
+Cross-compiling Rust to `*-pc-windows-gnu` fails due to missing `libpthreads` linking. MinGW toolchains are in obscure locations and Rust can't find the required pthreads library out of the box.
+
+## Solution
+
+This flake provides the MinGW toolchains and correct `RUSTFLAGS_*` environment variables to enable Windows cross-compilation with your local Wine installation.
+
+## Prerequisites
+
+Your system needs to be configured to automatically launch EXE files with Wine to use `cargo test`. Therefore you need to enable `binfmt` support:
+
+```bash
+# On NixOS, add to your configuration.nix:
+# Allow EXE files to be automatically executed through Wine
+boot.binfmt.emulatedSystems = [ "x86_64-windows" "i686-windows" ];
+```
+
+## Installation Guide
+
+1. **Enable `binfmt`** - Add to configuration.nix and rebuild (see Prerequisites above)
+
+2. **Add Windows targets**:
+   ```bash
+   # Can also be sourced from rust-overlay, etc.
+   rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
+   ```
+
+3. **Add the flake** - Integrate with your development environment (see Integration Guide below)
+
+4. **Run tests**:
+   ```bash
+   cargo test --target x86_64-pc-windows-gnu --release
+   cargo test --target i686-pc-windows-gnu --release
+   ```
+
+Perfect for testing with specific Wine versions instead of the outdated Wine in `cross`.
+
+## What the flake provides
 
 - `lib.winGnuEnv pkgs`: returns the env set to merge into any shell (merge with `//`).
 - `lib.winGnuPackages pkgs`: returns the package list to append (e.g. MinGW toolchain).
 
-## Use in another flake
+## Integrating the flake
+
+### Use in another flake
 
 Add as input and merge its env into your shell. Examples use flake-utils. The merge happens at the end (commented).
 
@@ -48,7 +92,7 @@ Add as input and merge its env into your shell. Examples use flake-utils. The me
 }
 ```
 
-## Integrate with devenv (devenv.yaml)
+### Integrate with devenv (devenv.yaml)
 
 Use devenv.yaml additional inputs and merge in devenv.nix.
 
